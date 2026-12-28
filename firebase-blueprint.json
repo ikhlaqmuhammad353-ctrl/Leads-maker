@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "A local business without a website discovered via OpenStreetMap Overpass API and saved by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching the parent /users/{userId} path."
+        },
+        "osmKey": {
+          "type": "string",
+          "description": "Unique OpenStreetMap element identifier such as node_123456 or way_789012."
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Real business name from OpenStreetMap tags."
+        },
+        "category": {
+          "type": "string",
+          "description": "Selected business category label (e.g., Cafes & Bakeries)."
+        },
+        "city": {
+          "type": "string",
+          "description": "City or area searched by the user."
+        },
+        "address": {
+          "type": "string",
+          "description": "Street address built from OpenStreetMap addr tags."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone number from OpenStreetMap or added by the user for WhatsApp outreach."
+        },
+        "openingHours": {
+          "type": "string",
+          "description": "Opening hours string from OpenStreetMap if available."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Latitude coordinate (-90 to 90)."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude coordinate (-180 to 180)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NEW", "CONTACTED", "REPLIED", "WON", "SKIPPED"],
+          "description": "Outreach status tracked by the user."
+        },
+        "outreachMessage": {
+          "type": "string",
+          "description": "Drafted or sent WhatsApp outreach message."
+        },
+        "websiteGenerated": {
+          "type": "boolean",
+          "description": "Whether a single-file HTML website has been generated for this lead."
+        },
+        "websiteNotes": {
+          "type": "string",
+          "description": "Client requirements or notes entered for website generation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp() when saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp() on every update."
+        }
+      },
+      "required": [
+        "userId",
+        "osmKey",
+        "businessName",
+        "category",
+        "city",
+        "latitude",
+        "longitude",
+        "status",
+        "websiteGenerated",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/leads/{leadId}": {
+      "schema": {
+        "$ref": "#/entities/Lead"
+      },
+      "description": "Per-user saved local business leads isolated under the owner UID."
+    }
+  }
+}

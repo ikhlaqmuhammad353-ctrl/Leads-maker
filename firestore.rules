@@ -1,0 +1,138 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStatus(status) {
+      return status in ['NEW', 'CONTACTED', 'REPLIED', 'WON', 'SKIPPED'];
+    }
+
+    function isValidLead(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.osmKey is string &&
+             data.osmKey.size() >= 1 &&
+             data.osmKey.size() <= 64 &&
+             data.osmKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.businessName is string &&
+             data.businessName.size() >= 1 &&
+             data.businessName.size() <= 160 &&
+             data.category is string &&
+             data.category.size() >= 1 &&
+             data.category.size() <= 80 &&
+             data.city is string &&
+             data.city.size() >= 1 &&
+             data.city.size() <= 120 &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+             (!('openingHours' in data) || (data.openingHours is string && data.openingHours.size() <= 200)) &&
+             data.latitude is number &&
+             data.latitude >= -90.0 &&
+             data.latitude <= 90.0 &&
+             data.longitude is number &&
+             data.longitude >= -180.0 &&
+             data.longitude <= 180.0 &&
+             data.status is string &&
+             isValidStatus(data.status) &&
+             (!('outreachMessage' in data) || (data.outreachMessage is string && data.outreachMessage.size() <= 2000)) &&
+             data.websiteGenerated is bool &&
+             (!('websiteNotes' in data) || (data.websiteNotes is string && data.websiteNotes.size() <= 1000)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/leads/{leadId} {
+      // Subcollection list enforces ownership via path wildcard without referencing existing()
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(leadId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(leadId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'osmKey',
+                         'businessName',
+                         'category',
+                         'city',
+                         'latitude',
+                         'longitude',
+                         'status',
+                         'websiteGenerated',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'osmKey',
+                         'businessName',
+                         'category',
+                         'city',
+                         'address',
+                         'phone',
+                         'openingHours',
+                         'latitude',
+                         'longitude',
+                         'status',
+                         'outreachMessage',
+                         'websiteGenerated',
+                         'websiteNotes',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidLead(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(leadId) &&
+                       isValidLead(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().osmKey == existing().osmKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'businessName',
+                         'category',
+                         'city',
+                         'address',
+                         'phone',
+                         'openingHours',
+                         'latitude',
+                         'longitude',
+                         'status',
+                         'outreachMessage',
+                         'websiteGenerated',
+                         'websiteNotes',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(leadId);
+    }
+  }
+}

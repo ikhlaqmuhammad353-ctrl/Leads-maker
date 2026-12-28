@@ -1,0 +1,6 @@
+{
+  "name": "Client Finder",
+  "description": "Find local businesses without a website via OpenStreetMap Overpass API, write honest WhatsApp outreach messages with Gemini, generate downloadable single-file HTML websites, and save leads with status tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
